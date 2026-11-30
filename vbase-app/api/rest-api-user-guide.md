@@ -182,9 +182,8 @@ and API requests select a collection with `collection_cid`. Receipts retain
 
 ## Paginating Collections
 
-`GET /api/v1/collections` returns one page of collections as a JSON array.
-**Change:** this endpoint previously returned every collection. It now returns
-at most `limit` items, so clients with more collections must follow `Link`.
+`GET /api/v1/collections` returns one page of at most `limit` collections as a
+JSON array. When the results exceed one page, follow `Link`.
 The page size `limit` has a default and a maximum; read them from the
 `default` and `maximum` of the `limit` parameter in the
 [OpenAPI description](#about-the-openapi-description-for-the-rest-api).
@@ -197,30 +196,47 @@ total, plus a `Link` header while more results remain. The next URL is a path
 from the server root, for example
 `</api/v1/collections?limit=100&offset=100>; rel="next"`. Prefix it with
 `https://app.vbase.com`, not the base URL. It keeps your other query
-parameters, so do not add them again. Follow the next link until it is absent
-to read the full list.
+parameters, so do not add them again. Stop when a response has no `Link`
+header; this does not prove that you read every entry (see below).
+
+The optional `user_address` query parameter selects the listed account: the
+account with that address. Without it, or when it is empty, the listed account
+is yours. A nonempty `user_address` that is not `0x` followed by 40
+hexadecimal characters returns `400`. A valid `user_address` that matches no
+user returns `404` with `{"error": "User not found"}`.
 
 The optional `is_pinned` query parameter selects which collections are listed.
-Without it, the response lists the collections registered in your vBase
+Without it, the response lists the collections registered in the listed
 account, newest first. `is_pinned=true` returns only pinned ones.
 `is_pinned=false` returns unpinned registered collections, followed by
-collections that exist on the blockchain but are not registered in your
-account; those come last, sorted by `cid`, with `id` and `created_at` set to
-`null`, and are included in `X-Total-Count`. If your account has no active
-blockchain address, `is_pinned=false` returns `404` with
+collections that appear in indexed commitment receipts for the listed account's
+active blockchain address and are not registered in that account. Those come
+last, sorted by `cid`, with `id` and `created_at` set to `null`, and are
+included in `X-Total-Count`. If the listed account has no active blockchain
+address, `is_pinned=false` returns `404` with
 `{"error": "User address not found"}`.
 
-Pages are computed per request, not from a snapshot. A collection created while
-you page can make an item appear twice; a deleted one can make you miss an
-item, and `X-Total-Count` can change between pages. De-duplicate by `cid`; for
-an exact list, restart if `X-Total-Count` changed.
+Collection listings are not snapshots. If stamping, collection changes, or
+indexing updates overlap a listing request or traversal, consistency of page
+contents, ordering, totals, and continuation is not guaranteed. Entries may be
+repeated or omitted, and totals can remain unchanged despite such changes.
+To remove repeats, identify registered entries by `id`. Compare `cid` values
+without case sensitivity. Discard a blockchain-only entry (`id` is `null`) when
+its `cid` matches a `cid` already read. When a registered entry arrives, discard
+any blockchain-only entry already read with a matching `cid`. Do not merge
+registered entries by `cid`: two registered entries can have `cid` values that
+differ only in letter case. De-duplication cannot recover omitted entries. A
+changed `X-Total-Count` may reveal a concurrent change; an unchanged total does
+not prove a complete listing. Exact traversal requires the underlying collection
+and indexing results to remain unchanged.
 
 ```bash
 curl -i 'https://app.vbase.com/api/v1/collections?limit=100' \
   -H "Authorization: Bearer $VBASE_API_KEY"
 ```
 
-`-i` prints the response headers, including `X-Total-Count` and `Link`.
+`-i` prints the response headers, including `X-Total-Count` and, when present,
+`Link`.
 
 ## Upload Size and Time Limits
 
