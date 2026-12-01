@@ -83,15 +83,15 @@ curl -X GET https://app.vbase.com/api/v1/collections \
 
 `GET /api/v1/collections`
 
-Get user collections with optional filtering
+Get one page of user collections with optional filtering
 
 <h3 id="collections_list-parameters">Parameters</h3>
 
 |Name|In|Type|Required|Description|
 |---|---|---|---|---|
-|is_pinned|query|boolean|false|Filter by pinned status|
-|limit|query|integer|false|Opt-in page size (1-1000). When set, the response carries X-Total-Count and, if more results exist, a Link rel=next header.|
-|offset|query|integer|false|Number of collections to skip; requires limit|
+|is_pinned|query|boolean|false|Omitted: all registered collections. true: pinned registered collections. false: unpinned registered collections, then unregistered collections from indexed commitment receipts for the listed account's active address (404 if it has none).|
+|limit|query|integer|false|Page size (1-10000, default 10000). Every successful response carries X-Total-Count and, if more results exist, a Link rel=next header.|
+|offset|query|integer|false|Number of collections to skip (default 0)|
 |user_address|query|string|false|Filter by user address|
 
 > Example responses
@@ -131,7 +131,7 @@ Get user collections with optional filtering
 |---|---|---|---|
 |200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|Collections retrieved successfully|Inline|
 |400|[Bad Request](https://tools.ietf.org/html/rfc7231#section-6.5.1)|Bad request - invalid query parameters|[Error](#schemaerror)|
-|404|[Not Found](https://tools.ietf.org/html/rfc7231#section-6.5.4)|User not found|[Error](#schemaerror)|
+|404|[Not Found](https://tools.ietf.org/html/rfc7231#section-6.5.4)|User not found, or user address not found for is_pinned=false|[Error](#schemaerror)|
 
 <h3 id="collections_list-responseschema">Response Schema</h3>
 
@@ -154,8 +154,8 @@ Status Code **200**
 
 |Status|Header|Type|Format|Description|
 |---|---|---|---|---|
-|200|X-Total-Count|integer||Unpaged collection count; sent with limit|
-|200|Link|string||Relative next-page URL with rel="next"; sent with limit|
+|200|X-Total-Count|integer||Unpaged collection count|
+|200|Link|string||Path-absolute next-page reference with rel="next"; sent while more results remain|
 
 <aside class="warning">
 To perform this operation, you must be authenticated by means of one of the following methods:
@@ -447,7 +447,7 @@ data: hello
 |Name|In|Type|Required|Description|
 |---|---|---|---|---|
 |body|body|object|true|none|
-|» file|body|string(binary)|false|Binary upload; a named file may contain zero bytes. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|» file|body|string(binary)|false|Binary upload; a named file may contain zero bytes. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |» data|body|any|false|Inline text, including serialized JSON. An empty string does not select data.|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
@@ -467,7 +467,7 @@ data: hello
 |»» *anonymous*|body|null|false|none|
 |» idempotent|body|boolean|false|none|
 |» idempotency_window|body|integer|false|none|
-|» file_name|body|any|false|none|
+|» file_name|body|any|false|Filename including extension; maximum 230 characters. Reserves 25 characters for the timestamp.|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
 |» dataCid|body|any|false|Compatibility alias for data_cid.|
@@ -513,7 +513,7 @@ data: hello
 |»»»» *anonymous*|body|object|false|none|
 |»»»»» collectionName|body|string|true|none|
 |» *anonymous*|body|object|false|none|
-|»» file|body|string(binary)|true|Binary upload; a named file may contain zero bytes. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|»» file|body|string(binary)|true|Binary upload; a named file may contain zero bytes. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |»» *anonymous*|body|any|false|none|
 |»»» *anonymous*|body|object|false|none|
 |»»»» data|body|string|true|none|
@@ -652,7 +652,7 @@ data: hello
 |Name|In|Type|Required|Description|
 |---|---|---|---|---|
 |body|body|object|true|none|
-|» file|body|string(binary)|false|Binary upload; a named file may contain zero bytes. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|» file|body|string(binary)|false|Binary upload; a named file may contain zero bytes. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |» data|body|any|false|Inline text, including serialized JSON. An empty string does not select data.|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
@@ -672,7 +672,7 @@ data: hello
 |»» *anonymous*|body|null|false|none|
 |» idempotent|body|boolean|false|none|
 |» idempotency_window|body|integer|false|none|
-|» file_name|body|any|false|none|
+|» file_name|body|any|false|Filename including extension; maximum 230 characters. Reserves 25 characters for the timestamp.|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
 |» dataCid|body|any|false|Compatibility alias for data_cid.|
@@ -718,7 +718,7 @@ data: hello
 |»»»» *anonymous*|body|object|false|none|
 |»»»»» collectionName|body|string|true|none|
 |» *anonymous*|body|object|false|none|
-|»» file|body|string(binary)|true|Binary upload; a named file may contain zero bytes. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|»» file|body|string(binary)|true|Binary upload; a named file may contain zero bytes. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is instead an unselected placeholder. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |»» *anonymous*|body|any|false|none|
 |»»» *anonymous*|body|object|false|none|
 |»»»» data|body|string|true|none|
@@ -773,6 +773,7 @@ data: hello
 |201|[Created](https://tools.ietf.org/html/rfc7231#section-6.3.2)|Stamp created successfully|[StampCreatedResponse](#schemastampcreatedresponse)|
 |400|[Bad Request](https://tools.ietf.org/html/rfc7231#section-6.5.1)|Bad request - invalid input or idempotent conflict|[Error](#schemaerror)|
 |409|[Conflict](https://tools.ietf.org/html/rfc7231#section-6.5.8)|An unexpired stamp creation lease is held. Retry-After is a delay hint, not proof of completion.|[Error](#schemaerror)|
+|413|[Payload Too Large](https://tools.ietf.org/html/rfc7231#section-6.5.11)|Stamp input exceeds the configured upload limit|[Error](#schemaerror)|
 |500|[Internal Server Error](https://tools.ietf.org/html/rfc7231#section-6.6.1)|Internal server error|[Error](#schemaerror)|
 |503|[Service Unavailable](https://tools.ietf.org/html/rfc7231#section-6.6.4)|PostgreSQL operation coordination unavailable.|[Error](#schemaerror)|
 
@@ -854,6 +855,7 @@ POST receipt selectors as JSON. GET is not supported. Validate public stamp evid
 |403|[Forbidden](https://tools.ietf.org/html/rfc7231#section-6.5.3)|Session CSRF validation failed|[Error](#schemaerror)|
 |404|[Not Found](https://tools.ietf.org/html/rfc7231#section-6.5.4)|Stamp not found|[Error](#schemaerror)|
 |409|[Conflict](https://tools.ietf.org/html/rfc7231#section-6.5.8)|Ambiguous stamp|[Error](#schemaerror)|
+|422|[Unprocessable Entity](https://tools.ietf.org/html/rfc2518#section-10.3)|Certificate text contains unsupported characters|[Error](#schemaerror)|
 |429|[Too Many Requests](https://tools.ietf.org/html/rfc6585#section-4)|Generation limit exceeded; Retry-After contains seconds|[Error](#schemaerror)|
 |503|[Service Unavailable](https://tools.ietf.org/html/rfc7231#section-6.6.4)|Certificate temporarily unavailable|[Error](#schemaerror)|
 
@@ -933,6 +935,7 @@ Requires authentication. Resolves the exact successful stamp from the current us
 |403|[Forbidden](https://tools.ietf.org/html/rfc7231#section-6.5.3)|Session CSRF validation failed|[Error](#schemaerror)|
 |404|[Not Found](https://tools.ietf.org/html/rfc7231#section-6.5.4)|Stamp not found|[Error](#schemaerror)|
 |409|[Conflict](https://tools.ietf.org/html/rfc7231#section-6.5.8)|Ambiguous stamp|[Error](#schemaerror)|
+|422|[Unprocessable Entity](https://tools.ietf.org/html/rfc2518#section-10.3)|Certificate text contains unsupported characters|[Error](#schemaerror)|
 |429|[Too Many Requests](https://tools.ietf.org/html/rfc6585#section-4)|Generation limit exceeded|[Error](#schemaerror)|
 |503|[Service Unavailable](https://tools.ietf.org/html/rfc7231#section-6.6.4)|Certificate temporarily unavailable|[Error](#schemaerror)|
 
@@ -996,6 +999,7 @@ curl --request POST "${VBASE_API_URL:-https://app.vbase.com}/api/v1/stamps/uploa
         - Ensures at least one collection identifier is provided.
         - Ensures exactly one of `file` or `data` is provided.
         - Ensures `file_name` is provided when `data` is used.
+        - Rejects filenames longer than 230 characters, including the extension.
         - Finds the collection for the authenticated user.
         - Calculates the object CID from the uploaded file, or from inline data
           when no file is provided.
@@ -1009,7 +1013,10 @@ curl --request POST "${VBASE_API_URL:-https://app.vbase.com}/api/v1/stamps/uploa
 
         Returns structured error responses with appropriate HTTP status codes:
         - 400: Invalid input or validation failed, or collection_cid does not match collection_name
+        - 413: Stamp input exceeds the configured upload limit
         - 404: Collection not found or no blockchain records found
+        - 409: Receipt upload is busy, lost its claim, or observed changed file state
+        - 503: Receipt coordination is unavailable
         - 500: File processing, blockchain, or upload errors
         
 
@@ -1039,11 +1046,11 @@ file_name: example.txt
 |» collection_cid|body|any|false|Collection CID|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
-|» file|body|string(binary)|false|Previously stamped binary file, including a zero-byte file. An empty text multipart field is an unselected placeholder alongside inline data. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|» file|body|string(binary)|false|Previously stamped binary file, including a zero-byte file. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is an unselected placeholder alongside inline data. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |» data|body|any|false|none|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
-|» file_name|body|any|false|none|
+|» file_name|body|any|false|Filename including extension; maximum 230 characters. Reserves 25 characters for the timestamp.|
 |»» *anonymous*|body|string|false|none|
 |»» *anonymous*|body|null|false|none|
 |» *anonymous*|body|object|false|none|
@@ -1051,7 +1058,7 @@ file_name: example.txt
 |» *anonymous*|body|object|false|none|
 |»» collection_cid|body|string|true|none|
 |» *anonymous*|body|object|false|none|
-|»» file|body|string(binary)|true|Previously stamped binary file, including a zero-byte file. An empty text multipart field is an unselected placeholder alongside inline data. JSON Schema cannot distinguish those parts when both are represented as file=''.|
+|»» file|body|string(binary)|true|Previously stamped binary file, including a zero-byte file. The filename, including the extension, must not exceed 230 characters. An empty text multipart field is an unselected placeholder alongside inline data. JSON Schema cannot distinguish those parts when both are represented as file=''.|
 |»» data|body|any|false|none|
 |» *anonymous*|body|object|false|none|
 |»» data|body|string|true|none|
@@ -1096,6 +1103,7 @@ file_name: example.txt
 |400|[Bad Request](https://tools.ietf.org/html/rfc7231#section-6.5.1)|Invalid input or validation failed|[Error](#schemaerror)|
 |404|[Not Found](https://tools.ietf.org/html/rfc7231#section-6.5.4)|Collection not found or no blockchain records found|[Error](#schemaerror)|
 |409|[Conflict](https://tools.ietf.org/html/rfc7231#section-6.5.8)|Receipt upload is busy. Retry after the indicated delay.|[Error](#schemaerror)|
+|413|[Payload Too Large](https://tools.ietf.org/html/rfc7231#section-6.5.11)|Stamp input exceeds the configured upload limit|[Error](#schemaerror)|
 |500|[Internal Server Error](https://tools.ietf.org/html/rfc7231#section-6.6.1)|File processing, blockchain, or upload errors|[Error](#schemaerror)|
 |503|[Service Unavailable](https://tools.ietf.org/html/rfc7231#section-6.6.4)|Receipt coordination is unavailable.|[Error](#schemaerror)|
 
@@ -1814,7 +1822,7 @@ continued
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|file_object|any|false|none|none|
+|file_object|any|false|none|Final stored file metadata; null when no stamped file was stored.|
 
 oneOf
 
