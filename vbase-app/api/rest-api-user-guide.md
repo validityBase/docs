@@ -303,11 +303,15 @@ has zero bytes, so it conflicts with another content source.
 
 For stamp creation and stamped-file uploads, an original filename can have at most
 230 characters (Unicode code points), including the extension. This applies to
-uploaded files and to `file_name` with inline `data`. The stamp routes apply NFKC
-normalization to `file_name` and check the limit again after it. A longer filename
-returns HTTP 400 before storage or blockchain calls; no stamp is created and no
-file is stored. A stored file gains a timestamp before the extension, for example
-`report_2025-01-01_12-00-00+0000.pdf`; accepted names are never shortened.
+uploaded files and to `file_name` with inline `data`. Both endpoints trim
+surrounding spaces, apply Unicode NFKC normalization, and check the length
+again. Both endpoints preserve Unicode joiners and direction marks in the normalized
+name. Disallowed characters such as `#` or `%` result in HTTP 400 before storage or
+blockchain calls.
+Existing stamped files retain their recorded storage keys.
+A newly stored file gains a timestamp before the extension, for
+example `report_2025-01-01_12-00-00+0000.pdf`. Use the returned `file_path` to
+identify the stored object.
 
 Stamp idempotency is disabled unless `idempotent=true` is supplied. Storage is
 enabled when `store_stamped_file=true` is supplied or when the account stores
@@ -473,6 +477,10 @@ If the same stamped content is uploaded again with a different file name, the en
 
 An upload that encounters an active claim on the same receipt returns HTTP 409 with `stamp_in_progress`. Scheduled recovery skips that receipt with `receipt_upload_busy`.
 Claim cleanup is best effort. A failed upload attempts to delete its claim on exit. If database cleanup fails, the claim remains until expiry; another attempt can then take over.
+
+The uploaded bytes must hash to the object CID on the receipt, and the selected
+collection must match the collection CID on that same receipt. If no receipt matches
+both, the endpoint returns HTTP 404 before storing the file.
 
 If multiple commitments in the collection match the same object CID, the first successful upload stores one timestamped file copy for each matching commitment. The API response contains one matching `commitment_receipt` and `file_object`.
 
