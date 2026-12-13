@@ -35,7 +35,9 @@ Once the Stamp is created, vBase displays the resulting Stamp (audit trail recor
 
 By default, the Web App can retain a backup copy of files you stamp. You can manage this preference in your [Account Settings](https://app.vbase.com/profile/#account_settings).
 
-If file storage is disabled, the file's Content ID is calculated locally in your browser and the underlying file does not need to be uploaded to vBase.
+The File workflow calculates the file's Content ID locally in your browser and uploads the selected file when you create the Stamp. Disabling file storage turns off backup storage; it does not prevent the upload.
+
+To stamp without sending the underlying file to vBase, calculate its Content ID locally and use [Stamp a Content ID](#stamp-a-content-id) instead. See [Private Stamping with Delayed Reveal](../use-cases/private-stamping.md) for an example.
 
 If you choose not to store a backup through vBase, retain the exact original file yourself. You will need it to verify the file against the Stamp later.
 
