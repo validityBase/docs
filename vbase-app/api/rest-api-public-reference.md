@@ -568,6 +568,7 @@ data: hello
 |201|[Created](https://tools.ietf.org/html/rfc7231#section-6.3.2)|Stamp created successfully|[StampCreatedResponse](#schemastampcreatedresponse)|
 |400|[Bad Request](https://tools.ietf.org/html/rfc7231#section-6.5.1)|Bad request - invalid input or idempotent conflict|[Error](#schemaerror)|
 |409|[Conflict](https://tools.ietf.org/html/rfc7231#section-6.5.8)|An unexpired stamp creation lease is held. Retry-After is a delay hint, not proof of completion.|[Error](#schemaerror)|
+|413|[Payload Too Large](https://tools.ietf.org/html/rfc7231#section-6.5.11)|Stamp input exceeds the configured upload limit|[Error](#schemaerror)|
 |500|[Internal Server Error](https://tools.ietf.org/html/rfc7231#section-6.6.1)|Internal server error|[Error](#schemaerror)|
 |503|[Service Unavailable](https://tools.ietf.org/html/rfc7231#section-6.6.4)|Operation coordination unavailable.|[Error](#schemaerror)|
 
@@ -898,8 +899,8 @@ Requires authentication. Resolves the exact successful stamp from the current us
 {
   "object_cid": "string",
   "transaction_hash": "string",
-  "chain_id": null,
-  "collection_cid": null
+  "collection_cid": null,
+  "chain_id": null
 }
 ```
 
@@ -1424,8 +1425,8 @@ Stored account balance response, with nullable plan and renewal date.
 {
   "object_cid": "string",
   "transaction_hash": "string",
-  "chain_id": 9007199254740991,
-  "collection_cid": null
+  "collection_cid": null,
+  "chain_id": 9007199254740991
 }
 
 ```
@@ -1438,7 +1439,6 @@ CertificateSelector
 |---|---|---|---|---|
 |object_cid|string|true|none|none|
 |transaction_hash|string|true|none|none|
-|chain_id|integer|true|none|none|
 |collection_cid|any|false|none|none|
 
 anyOf
@@ -1452,6 +1452,12 @@ or
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
 |» *anonymous*|null|false|none|none|
+
+continued
+
+|Name|Type|Required|Restrictions|Description|
+|---|---|---|---|---|
+|chain_id|integer|true|none|none|
 
 <h2 id="tocS_Collection">Collection</h2>
 <!-- backwards compatibility -->
@@ -1608,8 +1614,8 @@ Serializer for commitment receipt
 {
   "object_cid": "string",
   "transaction_hash": "string",
-  "chain_id": null,
-  "collection_cid": null
+  "collection_cid": null,
+  "chain_id": null
 }
 
 ```
@@ -1622,13 +1628,13 @@ CreatedCertificateSelector
 |---|---|---|---|---|
 |object_cid|string|true|none|none|
 |transaction_hash|string|true|none|none|
-|chain_id|any|false|none|none|
+|collection_cid|any|false|none|none|
 
 anyOf
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|» *anonymous*|integer|false|none|none|
+|» *anonymous*|string|false|none|none|
 
 or
 
@@ -1640,13 +1646,13 @@ continued
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|collection_cid|any|false|none|none|
+|chain_id|any|false|none|none|
 
 anyOf
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|» *anonymous*|string|false|none|none|
+|» *anonymous*|integer|false|none|none|
 
 or
 
@@ -1822,7 +1828,7 @@ continued
 
 |Name|Type|Required|Restrictions|Description|
 |---|---|---|---|---|
-|file_object|any|false|none|Final stored file metadata; null when no stamped file was stored.|
+|file_object|any|true|none|Final stored file metadata; null when no stamped file was stored.|
 
 oneOf
 
