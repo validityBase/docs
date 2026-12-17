@@ -150,7 +150,7 @@ they may have been committed to.
 
 * **Parameters:**
   * **user** – The address for the user who made the commitments.
-  * **object_cids** – The CIDs for the objects to search.
+  * **return_set_cids** – If True, return the set CIDs, if any, for the objects.
 * **Returns:**
   The list of commitment receipts for all user object commitments.
 
@@ -240,10 +240,15 @@ It does not specify how a hash is built and does not provide
 a schema for hashing complex information.
 
 * **Parameters:**
-  * **set_cid** – The hashes of the sets containing the objects.
+  * **set_cid** – The CID of the set containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment logs containing commitment receipts.
+  The commitment logs containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  **RuntimeError** – If the transaction receipt does not have one
+  AddObject event per object.
 
 ### add_sets_objects_batch(set_cids: List[str], object_cids: List[str]) → List[dict]
 
@@ -256,7 +261,13 @@ a schema for hashing complex information.
   * **set_cids** – The hashes of the sets containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment logs containing commitment receipts.
+  The commitment logs containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  * **ValueError** – If set_cids and object_cids differ in length.
+  * **RuntimeError** – If the transaction receipt does not have one
+    AddObject event per object.
 
 ### static create_instance_from_env(dotenv_path: str | None = None) → [ForwarderCommitmentService](#vbase.ForwarderCommitmentService)
 
@@ -265,15 +276,12 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
-  The dictionary of arguments.
+  The commitment service created.
 
 ### get_commitment_service_data() → dict
 
@@ -422,15 +430,12 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
-  The dictionary of arguments.
+  The commitment service created.
 
 ## class vbase.FuzzySetMatchingService(db_url: str, tolerance: float = 0.2)
 
@@ -563,7 +568,7 @@ indexers using multiple commitment service defined using complex JSON.
 * **Returns:**
   The IndexingService created.
 
-### find_last_object(object_cid: str, return_set_cid=False) → dict | None
+### find_last_object(object_cid: str, return_set_cid: bool = False) → dict | None
 
 Returns the last/latest receipt, if any, for object commitments.
 Finds and returns individual object commitment irrespective of the set
@@ -586,7 +591,7 @@ for a given user and set CID.
 * **Returns:**
   The commitment receipt for the last/latest user set commitment.
 
-### find_object(object_cid: str, return_set_cids=False) → List[dict]
+### find_object(object_cid: str, return_set_cids: bool = False) → List[dict]
 
 Returns the list of receipts for object commitments
 for a single object CID.
@@ -599,7 +604,7 @@ they may have been committed to.
 * **Returns:**
   The list of commitment receipts for all object commitments.
 
-### find_objects(object_cids: List[str], return_set_cids=False) → List[dict]
+### find_objects(object_cids: List[str], return_set_cids: bool = False) → List[dict]
 
 Returns the list of receipts for object commitments
 for a list of object CIDs.
@@ -612,7 +617,7 @@ they may have been committed to.
 * **Returns:**
   The list of commitment receipts for all object commitments.
 
-### find_user_objects(user: str, return_set_cids=False) → List[dict]
+### find_user_objects(user: str, return_set_cids: bool = False) → List[dict]
 
 Returns the list of receipts for user object commitments
 for a given user.
@@ -621,7 +626,7 @@ they may have been committed to.
 
 * **Parameters:**
   * **user** – The address for the user who made the commitments.
-  * **object_cids** – The CIDs for the objects to search.
+  * **return_set_cids** – If True, return the set CIDs, if any, for the objects.
 * **Returns:**
   The list of commitment receipts for all user object commitments.
 
@@ -728,7 +733,7 @@ Return the short problem title.
 
 Return the problem type URI reference.
 
-## class vbase.SQLIndexingService(db_url: str, indexing_stale_threshold_seconds: int = 60)
+## class vbase.SQLIndexingService(db_url: str, indexing_stale_threshold_seconds: float = 60)
 
 Bases: [`IndexingService`](#vbase.IndexingService)
 
@@ -736,7 +741,7 @@ Indexing service based on chain indexing data from sql db.
 
 ### find_last_object(object_cid: str, return_set_cid=False) → dict | None
 
-Find the last object for a list of object cids.
+Find the last commitment for an object CID.
 
 ### find_last_user_set_object(user: str, set_cid: str) → dict | None
 
@@ -822,16 +827,24 @@ A binary (bytes) object for opaque binary data (e.g., PDFs, images).
 
 ### static get_cid_for_data(record_data: bytes) → str
 
-Generate a content identifier (CID) for an object with given data.
-The method may be called to post commitments without instantiating an object.
-The encapsulation of different digital objects and
-their CID calculation is a primary job of an object.
+Return the CID of a complete byte string.
+
+### static get_cid_for_stream(stream: BinaryIO | Iterable[bytes]) → str
+
+Return the CID of a byte stream without holding it in memory.
+
+The CID equals `get_cid_for_data` of the same bytes.
 
 * **Parameters:**
-  **record_data** – The object data.
-  Allows calculating a CID without instantiating an object.
+  **stream** – A blocking binary file object, such as
+  `open(path, "rb")` or an S3 object body, read from its current
+  position in 1 MiB blocks, or an iterable of `bytes` chunks in
+  order. An empty stream gives the CID of empty data.
 * **Returns:**
   The CID generated.
+
+The caller opens and closes the stream and checks its length.
+If reading fails, the error propagates and no CID is returned.
 
 ## class vbase.VBaseClient(commitment_service: CommitmentService)
 
@@ -911,7 +924,12 @@ a schema for hashing complex information.
   * **set_cid** – The CID of the set containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment log list containing commitment receipts.
+  The commitment log list containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  **RuntimeError** – If the transaction receipt does not have one
+  AddObject event per object.
 
 ### add_sets_objects_batch(set_cids: List[str], object_cids: List[str]) → List[dict]
 
@@ -924,7 +942,13 @@ a schema for hashing complex information.
   * **set_cids** – The hashes of the sets containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment log list containing commitment receipts.
+  The commitment log list containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  * **ValueError** – If set_cids and object_cids differ in length.
+  * **RuntimeError** – If the transaction receipt does not have one
+    AddObject event per object.
 
 ### static create_instance_from_env(dotenv_path: str | None = None) → [VBaseClient](#vbase.VBaseClient)
 
@@ -933,13 +957,10 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
   The constructed vBase client object.
 
@@ -979,6 +1000,14 @@ Get the simulation state.
 Runs a point-in-time (PIT) simulation.
 PIT simulation executes callback for each t specified
 letting the callback see world state as it existed at that t.
+
+A callback can run another simulation; when it ends, the outer
+simulation continues at its own time. The simulation state belongs to
+the client, and datasets read as of the simulation time of the client
+they were opened with. Simulations that overlap on several threads
+with one client therefore see each other’s times. To run simulations
+in parallel, give each thread its own client and open its datasets
+with that client.
 
 * **Parameters:**
   * **ts** – Times/timestamps for which callback should be called
@@ -1141,13 +1170,10 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
   The constructed vBase client object.
 
@@ -1200,7 +1226,12 @@ This function will typically be called to backfill a dataset history:
 * **Parameters:**
   **record_data_list** – The list of records’ data.
 * **Returns:**
-  The commitment log list containing commitment receipts.
+  The commitment log list containing commitment receipts, one per
+  record. An empty record_data_list returns an empty list without
+  sending a transaction.
+* **Raises:**
+  **RuntimeError** – If the transaction receipt does not have one
+  AddObject event per record.
 
 ### add_records_with_timestamps_batch(record_data_list: List[any], timestamps: List[Timestamp | str]) → List[dict]
 
@@ -1300,6 +1331,7 @@ Try to restore timestamps for dataset records using the index service.
 
 The function should always attempt to do the right thing by default,
 but long-term options can get complex. The following work remains:
+
 - How should records with identical CIDs be treated?
 - When multiple commitments exist for a given CID, what is the order of pairing?
 
@@ -1307,10 +1339,9 @@ Reads commitment receipts with [`get_commitment_receipts()`](#vbase.VBaseDataset
 that method for indexing service selection.
 
 * **Returns:**
-  A tuple containing success and log:
-  - success: True if all record have been found in the index
-  > and timestamps restored; False otherwise.
-  - l_log: A list log of verification explaining any failures.
+  A tuple of success and log. success is True if every record
+  was found in the index and its timestamp restored, and False
+  otherwise. The log lists the verification failures.
 
 ### verify_commitments() -> (<class 'bool'>, typing.List[str])
 
@@ -1355,8 +1386,8 @@ to the default event loop’s executor.
 
 ### async add_records_batch_async(record_data_list: List[any]) → List[dict]
 
-Add a record to a VBase dataset object asynchronously.
-Offloads add_record execution to the default event loop’s executor.
+Add a batch of records to a VBase dataset object asynchronously.
+Offloads add_records_batch execution to the default event loop’s executor.
 
 * **Parameters:**
   **record_data_list** – The list of records’ data.
@@ -1397,8 +1428,8 @@ to the default event loop’s executor.
 
 * **Returns:**
   A tuple containing success and log:
-  - success: true if all record commitments have been verified; false otherwise
-  - l_log: a list log of verification explaining any failures
+  - success: True if all record commitments have been verified; False otherwise.
+  - l_log: A list log of verification explaining any failures.
 
 ## class vbase.VBaseFloatObject(init_data: float | None = None, init_dict: Dict[str, float] | None = None, init_json: str | None = None)
 
@@ -1662,10 +1693,15 @@ It does not specify how a hash is built and does not provide
 a schema for hashing complex information.
 
 * **Parameters:**
-  * **set_cid** – The hashes of the sets containing the objects.
+  * **set_cid** – The CID of the set containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment logs containing commitment receipts.
+  The commitment logs containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  **RuntimeError** – If the transaction receipt does not have one
+  AddObject event per object.
 
 ### add_sets_objects_batch(set_cids: List[str], object_cids: List[str]) → List[dict]
 
@@ -1678,7 +1714,13 @@ a schema for hashing complex information.
   * **set_cids** – The hashes of the sets containing the objects.
   * **object_cids** – The hashes to record.
 * **Returns:**
-  The commitment logs containing commitment receipts.
+  The commitment logs containing commitment receipts, one per
+  object. An empty batch returns an empty list without sending a
+  transaction.
+* **Raises:**
+  * **ValueError** – If set_cids and object_cids differ in length.
+  * **RuntimeError** – If the transaction receipt does not have one
+    AddObject event per object.
 
 ### static create_instance_from_env(dotenv_path: str | None = None) → [Web3HTTPCommitmentService](#vbase.Web3HTTPCommitmentService)
 
@@ -1687,15 +1729,12 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
-  The dictionary of arguments.
+  The commitment service created.
 
 ### static get_init_args_from_env(dotenv_path: str | None = None) → dict
 
@@ -1831,15 +1870,12 @@ Syntactic sugar for initializing new commitment objects using settings
 stored in a .env file or in environment variables.
 
 * **Parameters:**
-  **dotenv_path** – 
-
-  Path to the .env file.
-  Below is the default treatment that should be appropriate in most scenarios:
-  - If called with no arguments, or if the default None dotenv_path is specified,
-  > default to the existing environment variables.
-  - If dotenv_path is specified, attempt to load environment variables from the file.
+  **dotenv_path** – Path to a .env file. If given, the variables in the
+  file are loaded and override existing environment variables; a
+  missing file is ignored without an error. If None, the default, the
+  existing environment variables are used.
 * **Returns:**
-  The dictionary of arguments.
+  The commitment service created.
 
 ## class vbase.Web3HTTPIndexingService(commitment_services: List[[Web3HTTPCommitmentService](#vbase.Web3HTTPCommitmentService)])
 
@@ -1938,7 +1974,7 @@ they may have been committed to.
 
 * **Parameters:**
   * **user** – The address for the user who made the commitments.
-  * **object_cids** – The CIDs for the objects to search.
+  * **return_set_cids** – If True, return the set CIDs, if any, for the objects.
 * **Returns:**
   The list of commitment receipts for all user object commitments.
 
@@ -1971,3 +2007,17 @@ Get default logger for a given name.
   **name** – The logger name.
 * **Returns:**
   The logger object.
+
+## Streaming byte objects
+
+Use `VBaseBytesObject.get_cid_for_stream` to compute the same CID as
+`get_cid_for_data` without loading the whole file into memory. It accepts a
+blocking binary file object, such as an open file or an S3 object body, or an
+iterable of `bytes` chunks.
+
+```python
+from vbase import VBaseBytesObject
+
+with open("data.bin", "rb") as stream:
+    cid = VBaseBytesObject.get_cid_for_stream(stream)
+```

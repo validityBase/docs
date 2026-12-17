@@ -35,4 +35,5 @@
   * [`Web3HTTPCommitmentServiceTest`](api.md#vbase.Web3HTTPCommitmentServiceTest)
   * [`Web3HTTPIndexingService`](api.md#vbase.Web3HTTPIndexingService)
   * [`get_default_logger()`](api.md#vbase.get_default_logger)
+  * [Streaming byte objects](api.md#streaming-byte-objects)
 * [Forwarder errors](errors.md)
