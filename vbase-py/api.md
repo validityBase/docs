@@ -92,7 +92,7 @@ another service can be used to retrieve the data.
 Each operation will try to use the first service in the list.
 If it fails, it will try the next service in the list until it finds one that works.
 
-### find_last_object(object_cid: str, return_set_cid=False) → dict
+### find_last_object(object_cid: str, return_set_cid=False) → dict | None
 
 Returns the last/latest receipt, if any, for object commitments.
 Finds and returns individual object commitment irrespective of the set
@@ -104,7 +104,7 @@ it may have been committed to.
 * **Returns:**
   The commitment receipt for the last/latest object commitment.
 
-### find_last_user_set_object(user: str, set_cid: str) → dict
+### find_last_user_set_object(user: str, set_cid: str) → dict | None
 
 Returns the last/latest receipt, if any, for user set object commitments
 for a given user and set CID.
@@ -113,9 +113,9 @@ for a given user and set CID.
   * **user** – The address for the user who made the commitment.
   * **set_cid** – The CID for the set containing the object.
 * **Returns:**
-  The commitment receipt for the last/latest user set commitment.
+  The receipt for the latest object commitment within the set, or None.
 
-### find_object(object_cid: str, return_set_cids=False) → dict
+### find_object(object_cid: str, return_set_cids=False) → list[dict]
 
 Returns the list of receipts for object commitments
 for a single object CID.
@@ -154,7 +154,7 @@ they may have been committed to.
 * **Returns:**
   The list of commitment receipts for all user object commitments.
 
-### find_user_set_objects(user: str, set_cid: str) → dict
+### find_user_set_objects(user: str, set_cid: str) → list[dict]
 
 Returns the list of receipts for user set object commitments
 for a given user and set CID.
@@ -589,7 +589,7 @@ for a given user and set CID.
   * **user** – The address for the user who made the commitment.
   * **set_cid** – The CID for the set containing the object.
 * **Returns:**
-  The commitment receipt for the last/latest user set commitment.
+  The receipt for the latest object commitment within the set, or None.
 
 ### find_object(object_cid: str, return_set_cids: bool = False) → List[dict]
 
@@ -995,7 +995,7 @@ Get the simulation state.
 * **Returns:**
   True if vBase is in a simulation; False otherwise.
 
-### run_pit_sim(ts: DatetimeIndex, callback: Callable[[], int | float | dict | DataFrame]) → Series | DataFrame
+### run_pit_sim(ts: DatetimeIndex, callback: Callable[[], int | float | dict | DataFrame]) → Series
 
 Runs a point-in-time (PIT) simulation.
 PIT simulation executes callback for each t specified
@@ -1014,7 +1014,7 @@ with that client.
     and PIT world state simulated.
   * **callback** – The callback to call.
 * **Returns:**
-  The aggregated output of all callback invocations.
+  A pandas Series indexed by ts, with one callback result per timestamp.
 
 ### user_named_set_exists(user: str, name: str) → bool
 
@@ -1411,7 +1411,7 @@ to the default event loop’s executor.
 ### async classmethod create(\*args, \*\*kwargs) → [VBaseDatasetAsync](#vbase.VBaseDatasetAsync)
 
 Creates a vBase dataset object asynchronously.
-A static async factory method that delegates to the synchronous constructor.
+An async class method that delegates to the synchronous constructor.
 Offloads VBaseDataset constructor execution to the default event loop’s executor.
 
 * **Parameters:**
@@ -1937,7 +1937,7 @@ for a given user and set CID.
   * **user** – The address for the user who made the commitment.
   * **set_cid** – The CID for the set containing the object.
 * **Returns:**
-  The commitment receipt for the last/latest user set commitment.
+  The receipt for the latest object commitment within the set, or None.
 
 ### find_object(object_cid: str, return_set_cids=False) → List[dict]
 
