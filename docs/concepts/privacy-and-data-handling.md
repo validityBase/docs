@@ -9,7 +9,7 @@ description: What information vBase makes public, how local-only workflows keep 
 Depending on the workflow, vBase supports two data-handling models:
 
 1. **Local-only** — the Content ID is calculated locally and only the resulting cryptographic fingerprint is sent to vBase. The underlying data remains within the producer's environment and is never shared with vBase.
-2. **Privately shared with vBase** — the producer chooses to send vBase data for optional services such as backup storage, performance dashboards, or managed data delivery.
+2. **Privately shared with vBase** — the producer submits content through the Web App File, Text, or Portfolio workflow, an API file/data request, or an optional service such as backup storage, performance dashboards, or managed data delivery.
 
 In both models, the underlying data remains private and is never published to the public blockchain.
 
@@ -37,11 +37,15 @@ Underlying data does not need to be shared with vBase in order to create an audi
 
 Because SHA3-256 is a public standard with widely available implementations, any future data consumer with the same underlying data can independently calculate the same Content ID and compare it with the public audit trail. This does not require proprietary vBase software, methodology, or infrastructure.
 
-For example, the vBase Web App calculates a file's Content ID directly in the user's browser, while API users can calculate it within their own environment.
+To keep the underlying file on your own system, calculate its Content ID locally and submit only that ID through the Web App **Content ID** workflow or the API. See [Private Stamping with Delayed Reveal](../use-cases/private-stamping.md).
+
+The Web App **File** workflow calculates the Content ID in your browser, but also uploads the selected file when you create the Stamp, even if backup storage is disabled. Local hashing does not by itself mean that a workflow avoids transmitting the file.
 
 ## Sharing data with vBase
 
-vBase offers optional services that require access to the underlying data:
+The Web App File, Text, and Portfolio workflows and API file/data requests send content to vBase for processing. Disabling backup storage does not prevent that upload. To avoid sending the content, use a precomputed Content ID instead.
+
+vBase also offers optional services that require access to the underlying data:
 
 - **Backup storage** — vBase can retain copies of stamped data for future validation. See [Building a Verifiable History](building-a-verifiable-history.md) for guidance.
 
@@ -49,7 +53,7 @@ vBase offers optional services that require access to the underlying data:
 
 - **Managed data delivery** — for some data providers, vBase helps deliver underlying data to end users as part of a managed delivery workflow.
 
-These are optional convenience and managed-service features layered on top of the core audit trail system. **If you do not need vBase to provide one of these services, the underlying data does not need to be shared with vBase.**
+These are optional convenience and managed-service features layered on top of the core audit trail system. **A precomputed Content ID lets you create an audit trail without sharing the underlying data with vBase.**
 
 Content that is privately shared with or stored by vBase remains separate from the public audit trail and is not published to the blockchain.
 
@@ -62,7 +66,7 @@ Common workflows can be summarized as follows:
 | Workflow | Underlying content shared with vBase? | Underlying content made public by vBase? |
 |---|---|---|
 | **Stamp a precomputed Content ID** | **No** | **No** |
-| **Web App: stamp file, storage disabled** | **No** | **No** |
+| **Web App: stamp file, storage disabled** | **Yes** — uploaded for stamping, without backup storage | **No** |
 | **Web App: stamp file, storage enabled** | **Yes** | **No** |
 | **Web App: stamp text** | **Yes** | **No** |
 | **API: submit a precomputed Content ID** | **No** | **No** |
