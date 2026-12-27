@@ -8,6 +8,9 @@ plugins:
 # Redirect keys are old published URLs (group-slug/filename-slug);
 # values are current repo file paths.
 redirects:
+  # Legacy API quickstart linked from the public app
+  getting-started/python-quickstart: docs/getting-started/api-py-quickstart.md
+
   # Old Overview pages absorbed into How vBase Works
   overview/what-vbase-verifies: docs/getting-started/how-vbase-works.md
   overview/what-is-a-stamp: docs/getting-started/how-vbase-works.md
