@@ -44,7 +44,8 @@ outcome. The current guard does not emit it because a lease expired.
 
 ### Stamp Creation Retry Procedure
 
-1. Send the first stamp request with `idempotent=true`.
+1. Send the first stamp request with `idempotent=true`. If selecting a collection
+   by CID, use a lowercase `collection_cid` from the first request.
 2. Wait for the response.
 3. If `Retry-After` is present, wait for its delay.
 4. After an uncertain response, establish that the original operation has ended.
@@ -58,7 +59,9 @@ If completion or outcome remains unknown, contact support before another
 blockchain write. These prerequisites apply with or without the guard.
 Keep the content, collection, storage options and `idempotency_window` unchanged
 on a retry. **Warning:** A matching stamp outside the window can permit another
-commitment.
+commitment. Idempotency compares collection CIDs case-sensitively against indexed
+receipts, which use lowercase CIDs. Even an identical mixed-case retry can miss
+a matching indexed receipt and create another stamp.
 
 ### Result Checks
 
@@ -297,6 +300,11 @@ uploads require multipart. Select exactly one content source: a file, nonempty
 `collection_cid` or `collection_name`, is allowed. Empty optional text fields do
 not select another content source. If `data` contains JSON, send that JSON as a
 string in the form field or JSON body; `data` itself must remain a string.
+For a new stamp with `collection_cid`, the caller must have an app registration
+for that CID whether file storage is enabled or disabled. See the
+[collection CID outcomes](rest-api-user-examples.md#collection-cid-validation-behavior)
+for the ownership check, case-sensitive replay matching, and rare or legacy
+collection states.
 In multipart requests, an empty text `file` field is ignored and can accompany
 `data` or `data_cid`. An uploaded file with a name remains selected even if it
 has zero bytes, so it conflicts with another content source.
@@ -316,9 +324,10 @@ identify the stored object.
 Stamp idempotency is disabled unless `idempotent=true` is supplied. Storage is
 enabled when `store_stamped_file=true` is supplied or when the account stores
 stamped files, which is the default for new accounts. An idempotent replay
-returns HTTP 200; a new stamp returns HTTP 201. The creation response contains
-`file_object: null` when no stamped file was stored. If final storage succeeds,
-`file_object` contains the final `file_name` and `file_path`.
+returns HTTP 200 with the receipt and omits `file_object`; a new stamp returns
+HTTP 201. The 201 response contains `file_object: null` when no stamped file was
+stored, including for CID-only inputs. If final storage succeeds, `file_object`
+contains the final `file_name` and `file_path`.
 
 ## Keeping your API credentials secure
 

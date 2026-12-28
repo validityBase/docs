@@ -124,18 +124,42 @@ curl -X POST https://app.vbase.com/api/v1/stamps \
 --form-string 'idempotency_window=3600'
 ```
 
+<a id="collection-cid-validation-behavior"></a>
 #### Collection CID validation behavior
 
-When you pass `collection_cid` directly, stamp-and-save only supports collections that are already known in your vBase app account (`UserCollection`) so the backend can resolve a storage folder name.
-After local lookup succeeds, the backend also validates that the collection has been created by the authenticated user.
+To create a new stamp using `collection_cid`, the collection must be registered
+to the authenticated vBase app user (`UserCollection`). This requirement applies
+with both `store_stamped_file=true` and `store_stamped_file=false`. A CID that
+exists only on-chain or is registered only to another account is rejected.
 
-| Scenario | HTTP Status | Error/Result | Notes |
+File storage is attempted when the request includes a file or inline `data`
+and either `store_stamped_file=true` or the account's S3 storage setting is enabled.
+Turning off the request flag alone still permits storage if the account has it
+enabled (the default for new accounts). With `data_cid` alone there are no bytes
+to upload.
+
+The following outcomes apply when supplying `collection_cid` directly. A new
+stamp includes an idempotent request for which no matching receipt was found.
+Collection CID matching for idempotency is case-sensitive, while registration
+lookup is case-insensitive. Indexed receipts use lowercase CIDs. Use a lowercase
+`collection_cid` from the first request and on retries. Even an identical
+mixed-case retry can miss an indexed receipt and create another stamp.
+The table assumes successful audit persistence and, where applicable, successful
+file storage except in the explicit upload-failure case.
+
+| Scenario | HTTP status | Error or result | File and record behavior |
 |---|---:|---|---|
-| `collection_cid` is **not found** in the app DB (`UserCollection`) | 400 | `Collection CID is not registered in your vBase app account: {collection_cid}. Stamping with collection_cid requires a known collection name for storage, so on-chain-only collections are not supported.` | Request stops before blockchain stamping. This includes on-chain CIDs that were never registered as app collections. |
-| `collection_cid` exists in app DB but **was not created by the current user** | 400 | `Collection CID has not been created by the current user: {collection_cid}. Please create a collection first.` | File may still be uploaded to `non_confirmed/` and a failed `UserStampedFiles` record is saved when upload is enabled. |
-| `collection_cid` exists in app DB and has been created by the current user | 201 | `commitment_receipt` and `file_object` (`null` unless the file was stored) | Stored files use `stamped/`. |
+| Idempotent replay of a matching indexed receipt for the caller and collection | 200 | `commitment_receipt` only; `file_object` is omitted | The match is checked before the registration lookup, so replay can succeed even if the local registration is absent or unnamed. It creates no new stamp or stamp audit record and uploads no file. |
+| New stamp with a CID unknown to the caller's app account (including a CID registered only to another user) | 400 | `Collection CID is not registered in your vBase app account: {collection_cid}. Stamping with collection_cid requires a known collection name for storage, so on-chain-only collections are not supported.` | Rejected before blockchain stamping, storage upload or creation of a `UserStampedFiles` audit row, for either storage setting. |
+| New stamp with an owned registration but the collection is missing on-chain for the caller's signing address | 400 | `Collection CID has not been created by the current user: {collection_cid}. Please create a collection first.` | A failed `UserStampedFiles` record is saved. If file storage was enabled and the upload succeeds, the file is stored under `internal/non_confirmed/`; it remains a failed stamp and the response contains only the error. This is a rare or legacy state simulated by an internal regression test. |
+| New confirmed stamp with an owned, valid named collection | 201 | `commitment_receipt` and `file_object` | When storage succeeds, the file is stored under the collection's `stamped/` folder, and `file_object` contains `file_name` and `file_path`. When storage is disabled by both settings, or only a `data_cid` is supplied, `file_object` is `null`. |
+| New confirmed stamp with an owned registration whose stored name is the empty string | 201 | `commitment_receipt` and `file_object` | This legacy state uses the submitted `collection_cid` as the collection folder if file storage succeeds. With storage disabled by both settings or a CID-only input, `file_object` is `null`. |
+| New stamp with an owned registration whose stored name is nonempty but whitespace-only | 400 when file storage is attempted; 201 when no upload is needed and the stamp is confirmed | `Empty path component` for the storage rejection; otherwise `commitment_receipt` and `file_object: null` | A storage-path rejection occurs before a blockchain stamp, file upload or creation of a `UserStampedFiles` audit row. A stamp-only request can succeed. |
+| New stamp confirmed on-chain but final file upload fails | 400 | The upload error in `error` | The audit record can contain a successful stamp receipt with failed storage status. Verify the stamp outcome before retrying. |
 
-This means **on-chain-only, unknown-name collections are intentionally unsupported** in `POST /api/v1/stamps` when file storage is requested, because current storage paths require a known collection name.
+Use the [REST API guide](rest-api-user-guide.md#request-validation-rules) for
+request validation rules and the [one-write-at-a-time procedure](rest-api-user-guide.md#one-blockchain-write-at-a-time-per-user)
+when a write outcome is uncertain.
 
 ## Verify Endpoint
 
