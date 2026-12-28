@@ -93,7 +93,7 @@ class VBaseClientAPI:
     def verify(
         self,
         object_hashes: List[str],
-        filter_by_user: Optional[bool] = False,
+        filter_by_user: bool = False,
     ) -> Dict[str, Any]:
         """Send a verification request to the VBase API."""
         headers = {
@@ -103,7 +103,7 @@ class VBaseClientAPI:
         }
         payload = {
             "cids": object_hashes,
-            "filter_by_user": bool(filter_by_user),
+            "filter_by_user": filter_by_user,
         }
 
         try:

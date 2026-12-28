@@ -658,13 +658,14 @@ Use one of these body formats:
 - `multipart/form-data`
 - `application/x-www-form-urlencoded`
 
-In JSON, send `cids` as an array. Send `filter_by_user` as a boolean.
+In JSON, send `cids` as an array. Send `filter_by_user` as a JSON boolean
+(`true` or `false`) or omit it. Strings, numbers, `null`, and other non-boolean
+values return 400.
 In forms, repeat the `cids` field for each CID.
-Send `filter_by_user` once. Use `true` or `false`.
-If the filter is omitted, it defaults to false.
+Send `filter_by_user` once. Use `true` or `false`. The established form spellings
+`1`/`0`, `yes`/`no`, and `on`/`off` are also accepted.
+If the filter is omitted or the form filter is empty, it defaults to false.
 Repeated filter values and unknown fields return 400.
-Form boolean filtering extends the accepted inputs.
-Existing successful CID requests remain supported.
 Verification responses omit `display_timezone`.
 Verification timestamps use ISO 8601 UTC with an explicit `+00:00` offset.
 
