@@ -118,7 +118,11 @@ stamp = client.create_stamp(data_cid=cid)
 
 ### get_collections(user_address: str | None = None, is_pinned: bool | None = None) → List[[Collection](vbase_api_models.md#vbase_api.vbase_api_models.Collection)]
 
-Get collections with optional filtering.
+Get the complete stable collection list with optional filtering.
+
+The client follows API `Link: rel="next"` headers until the final page.
+Collection listings are not snapshots; concurrent collection or indexing
+changes can repeat or omit entries even when the reported total is unchanged.
 
 * **Parameters:**
   * **user_address** – Filter by user address
@@ -126,7 +130,7 @@ Get collections with optional filtering.
 * **Returns:**
   List of Collection objects
 * **Raises:**
-  [**VBaseAPIError**](#vbase_api.vbase_api_client.VBaseAPIError) – If the request fails
+  [**VBaseAPIError**](#vbase_api.vbase_api_client.VBaseAPIError) – If a request fails or a pagination link is unsafe or cyclic
 
 ### Example
 
